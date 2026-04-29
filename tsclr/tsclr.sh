@@ -11,8 +11,7 @@ if [[ ! -f tsconfig.json ]]; then
 fi
 
 # 2. Check if outDir is specified in tsconfig.json
-# This is a lightweight check (no jq dependency)
-OUTDIR=$(grep -E '"outDir"\s*:' tsconfig.json | sed -E 's/.*"outDir"\s*:\s*"([^"]+)".*/\1/' || true)
+OUTDIR=$(node -p "require('./tsconfig.json').compilerOptions?.outDir || ''" 2>/dev/null || echo "")
 
 if [[ -n "${OUTDIR}" ]]; then
   if [[ -d "${OUTDIR}" ]]; then
@@ -30,7 +29,7 @@ echo "Removing js files"
 echo "================="
 
 # 3. Find all .js files and remove only if a corresponding .ts file exists
-find . -type f -name "*.js" ! -path "./node_modules/*" | while read -r jsfile; do
+find . -path "*/node_modules/*" -prune -o -type f -name "*.js" -print | while read -r jsfile; do
   tsfile="${jsfile%.js}.ts"
   if [[ -f "${tsfile}" ]]; then
     echo "Removing ${jsfile}"
@@ -42,7 +41,7 @@ echo "Removing d.ts files"
 echo "==================="
 
 # 4. Find all .d.ts files and remove only if a corresponding .ts file exists
-find . -type f -name "*.d.ts" ! -path "./node_modules/*" | while read -r dtsfile; do
+find . -path "*/node_modules/*" -prune -o -type f -name "*.d.ts" -print | while read -r dtsfile; do
   tsfile="${dtsfile%.d.ts}.ts"
   if [[ -f "${tsfile}" ]]; then
     echo "Removing ${dtsfile}"
